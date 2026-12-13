@@ -265,6 +265,21 @@ public class Main extends Activity implements SensorEventListener, SurfaceHolder
         volatile LocalSocket socket;
         volatile SSLServerSocket listener;
         volatile SSLSocket video,poseLink,pad,pending;
+        volatile Discovery discovery;
+        void discover(android.net.wifi.WifiManager wm){
+            android.net.wifi.WifiManager.MulticastLock lock=wm.createMulticastLock("NeoLink discovery");
+            try{
+                try{lock.acquire();}catch(SecurityException ignored){}
+                while(live){
+                    try(Discovery service=new Discovery(token,48472)){
+                        discovery=service;
+                        if(live)service.serve();
+                    }catch(Exception ex){
+                        if(live){Log.w(TAG,"Discovery unavailable",ex);SystemClock.sleep(2500);}
+                    }
+                }
+            }finally{if(lock.isHeld())lock.release();}
+        }
         volatile LocalServerSocket pairing;
         byte[] token;
         void closeQuiet(Closeable c){if(c!=null)try{c.close();}catch(IOException ignored){}}
@@ -294,7 +309,16 @@ public class Main extends Activity implements SensorEventListener, SurfaceHolder
             byte[] key=new byte[32];in.readFully(key);
             if(!MessageDigest.isEqual(key,token))throw new IOException("authentication failed");
             int kind=in.read();
-            if(role==1 && kind==0){c.getOutputStream().write(0);c.close();return null;}
+            if(role==1 && kind==0){
+                DataOutputStream reply=new DataOutputStream(c.getOutputStream());
+                android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+                reply.writeByte(0);
+                reply.writeInt(info.versionCode);
+                reply.writeUTF(info.versionName);
+                reply.flush();
+                c.close();
+                return null;
+            }
             if(kind!=role)throw new IOException("invalid channel");
             if(role==1)chat=in.readUnsignedByte()==1;
             c.getOutputStream().write(role);
@@ -329,6 +353,7 @@ public class Main extends Activity implements SensorEventListener, SurfaceHolder
             if(getIntent().getBooleanExtra("pair",false))new Thread(()->pair(pin)).start();
             android.net.wifi.WifiManager wm=(android.net.wifi.WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);
             android.net.wifi.WifiManager.WifiLock lock=wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF,"NeoLink");
+            new Thread(()->discover(wm),"NeoDiscovery").start();
             Log.i(TAG,"Wi-Fi ready");
             long verifiedUntil=0;
             while(live){
@@ -361,7 +386,7 @@ public class Main extends Activity implements SensorEventListener, SurfaceHolder
         Session(Surface s){surface=s;}
         void finishSession(){
             live=false;
-            if(wifi){closeQuiet(listener);closeQuiet(pairing);closeLinks();}
+            if(wifi){closeQuiet(discovery);closeQuiet(listener);closeQuiet(pairing);closeLinks();}
             try{if(socket!=null)socket.close();}catch(Exception ignored){}
             if(server!=null)new Thread(()->{
                 try(LocalSocket wake=new LocalSocket()){

@@ -25,3 +25,4 @@ wifi.json
 motion*.json
 preview-error.txt
 
+/receiver.json

@@ -26,6 +26,7 @@ HEAD_Y=1.55
 BASE=[None]
 HMD_RAW=[None]
 import viz
+import optical
 from vrchat_pad import VivePad
 LOG=[None]
 T0=time.monotonic()
@@ -118,7 +119,9 @@ def arm_position(home,q):
 
 
 class Controllers:
-    def __init__(self,sdk_position=False):
+    def __init__(self,sdk_position=False,bus=None):
+        self.bus=bus
+        self.optics=[optical.Optical(), optical.Optical()]
         self.sdk_position=sdk_position
         self.pads=[VivePad(),VivePad()] if "--vrchat" in sys.argv else None
         self.hands=[HandPosition(i) for i in range(2)]
@@ -143,6 +146,7 @@ class Controllers:
                 grip=0
             if not ok or not self.connected[i]:
                 self.hands[i].reset()
+                self.optics[i].reset()
             self.connected[i]=ok
             viz.S['conn'][i]=int(ok)
             viz.S['raw'][i]=list(qr)
@@ -159,6 +163,7 @@ class Controllers:
             pathlib.Path('center.flag').write_text('1')
             n=viz.zero_body_all()
             for hand in self.hands:hand.reset()
+            for tracker in self.optics:tracker.reset()
             print('calibrated view + %d controller(s)'%n,flush=True)
         result=[]
         for i,(conn,qr,pr,keys,grip) in enumerate(data):
@@ -167,6 +172,8 @@ class Controllers:
             pos=hand.home
             if conn:
                 pos=hand.update(pr,qr,now) if self.sdk_position else arm_position(hand.home,q)
+                if self.bus is not None and not self.sdk_position:
+                    pos=self.optics[i].step(pos,hand.home,optical.read(self.bus,i,now),now)
             p=viz.map_pos(i,pos)
             if self.pads:
                 if conn:
@@ -180,7 +187,9 @@ class Controllers:
 
 def ctrl(sock,mm,gen):
     buf=b''
-    tracker=Controllers(sdk_position='--sdk-position' in sys.argv)
+    try:bus=optical.shared()
+    except OSError:bus=None
+    tracker=Controllers(sdk_position='--sdk-position' in sys.argv,bus=bus)
     try:
         sock.settimeout(1.0)
         while GEN[0]==gen:
@@ -195,6 +204,7 @@ def ctrl(sock,mm,gen):
     except Exception as e:
         if not STOP.is_set():print('ctrl link ended:',e,flush=True)
     finally:
+        if bus is not None:bus.close()
         if GEN[0]==gen:
             for i,h in enumerate(tracker.hands):
                 put_ctrl(mm,i,0,(1.,0.,0.,0.),h.home,(128,128)+(0,)*8,0)
@@ -355,7 +365,13 @@ def link_session(mm,deadline,mode,pattern):
         if WIFI:
             link.signal('status','正在连接 Wi-Fi  ·  '+WIFI['host'])
             try:
-                sock=wireless.connect(WIFI,1)
+                try:sock=wireless.connect(WIFI,1)
+                except OSError:
+                    if STOP.is_set():return
+                    link.signal('status','正在重新查找已配对头显')
+                    wireless.resolve(WIFI,stale=True)
+                    link.signal('usb','已连接  ·  '+WIFI['host'])
+                    sock=wireless.connect(WIFI,1)
                 poses=wireless.connect(WIFI,2)
                 pad=wireless.connect(WIFI,3)
             except OSError as e:

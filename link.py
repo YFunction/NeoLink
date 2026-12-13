@@ -7,7 +7,49 @@ OUT=ROOT/'out'
 ADB=str(ROOT/'tools/adb.exe') if (ROOT/'tools/adb.exe').exists() else 'adb.exe'
 FF=str(ROOT/'tools/ffmpeg.exe') if (ROOT/'tools/ffmpeg.exe').exists() else shutil.which('ffmpeg')
 PKG='local.neo1.usb'
-VERSION=6
+def bundled():
+    try:
+        data=json.loads((ROOT/'receiver.json').read_text(encoding='ascii'))
+        if int(data['code'])>0 and data['name'] and len(data['sha256'])==64:
+            return int(data['code']),data['name'],data['sha256']
+    except (OSError,ValueError,KeyError,TypeError):pass
+    raise RuntimeError('缺少有效的应用版本信息，请重新完整解压电脑端')
+
+def installed(adb):
+    info=adb('shell','dumpsys','package',PKG)
+    code=re.search(r'\bversionCode=(\d+)',info)
+    name=re.search(r'\bversionName=([0-9A-Za-z.+-]+)',info)
+    if code:return int(code[1]),name[1] if name else '#'+code[1]
+    if 'package:'+PKG in adb('shell','pm','list','packages',PKG).splitlines():raise RuntimeError('无法确认头显应用版本，请重新检测')
+    return 0,'未安装'
+
+def describe(current,target):
+    if not current:return '旧版 · 插线检查更新'
+    code,name=current
+    if not code:return '未安装 · '+target[1]
+    if code>target[0]:return '头显较新 '+name
+    if code==target[0]:return '已安装 '+name
+    return name+' → '+target[1]
+
+def upgrade(adb,current,target):
+    import hashlib
+    code,name,digest=target
+    if current[0]>code:raise RuntimeError('头显应用版本较新，请更新电脑端')
+    if current[0]==code:return False
+    apk=ROOT/'Neo1USB.apk'
+    if not apk.is_file() or hashlib.sha256(apk.read_bytes()).hexdigest()!=digest:
+        raise RuntimeError('内置 APK 缺失或校验失败，请重新完整解压电脑端')
+    signal('status','正在安装 '+name+'，请勿拔线或关闭程序')
+    try:
+        result=adb('install','-r',str(apk),timeout=120)
+    except RuntimeError as exc:
+        if 'INSUFFICIENT_STORAGE' in str(exc):raise RuntimeError('头显空间不足，请清理空间后重试') from exc
+        if 'UPDATE_INCOMPATIBLE' in str(exc):raise RuntimeError('签名不一致，已保留旧版。请使用原发布者的安装包') from exc
+        raise
+    if 'Success' not in result or installed(adb)!=(code,name):
+        raise RuntimeError('未能确认安装结果，请保持连接并重新检测')
+    signal('apk','已安装 '+name)
+    return True
 def run(*cmd,timeout=10):
     r=sp.run(cmd,timeout=timeout,stdout=sp.PIPE,stderr=sp.STDOUT,creationflags=sp.CREATE_NO_WINDOW)
     s=r.stdout.decode('utf8','replace').strip()
@@ -107,20 +149,44 @@ def main(op):
             raise RuntimeError('请在 Windows 设置中手动开启移动热点，再让头显连接该热点') from e
         signal('hotspot',name)
         return
+    target=bundled()
+    if op=='update':
+        signal('status','请插入 USB 数据线，正在检查头显应用')
+        sn=devices()
+        signal('usb','Pico Neo  ·  A7110')
+        def usb(*args,timeout=10):return run(ADB,'-s',sn,*args,timeout=timeout)
+        current=installed(usb)
+        signal('apk',describe(current,target))
+        kernel=ctypes.windll.kernel32
+        kernel.OpenFileMappingW.restype=ctypes.c_void_p
+        handle=kernel.OpenFileMappingW(4,False,'Local\\NeoUSBv1')
+        if handle:
+            kernel.CloseHandle(ctypes.c_void_p(handle))
+            raise RuntimeError('请先停止串流再更新头显应用')
+        changed=upgrade(usb,current,target)
+        msg=('已更新至 ' if current[0] else '已安装 ')+target[1] if changed else '已是最新版本 '+target[1]
+        if changed and wifi and wireless.STATE.exists():
+            try:usb('shell','am','start','-n',PKG+'/.Main','--ez','wifi','true')
+            except (RuntimeError,sp.TimeoutExpired):msg+='，请手动打开头显应用'
+        signal('updated',msg)
+        return
+    manual=op.removeprefix('address-') if wifi and op.startswith('address-') else None
+    if manual is not None:
+        if not wireless.STATE.exists():raise RuntimeError('首次使用请先通过 USB 配对')
+        op='check'
     def verify(cfg,save=False):
-        signal('status','正在验证无线连接  ·  '+cfg['host'])
+        signal('status','正在验证地址' if manual else '正在查找已配对头显并验证连接')
         try:
-            if save:wireless.save_verified(cfg)
-            else:wireless.verify(cfg)
+            version=wireless.save_verified(cfg) if save else wireless.resolve(cfg,manual)
         except OSError as e:
             print('Wi-Fi:',e,flush=True)
-            signal('offline','未连接  ·  '+cfg['host'])
+            signal('offline','未找到头显' if not manual else '地址未通过验证')
             signal('apk','无线验证失败')
-            if '证书' in str(e) or '配对失效' in str(e):raise RuntimeError(str(e)) from e
+            if manual:raise RuntimeError('地址验证失败，已保留原配对。请核对头显 IP 和网络') from e
             if save:raise RuntimeError('无线验证失败，未覆盖旧配对。请让头显连接电脑热点后再配对') from e
-            raise RuntimeError('请打开头显 Neo Link，确认已连电脑热点。若地址变更，请插线配对') from e
+            raise RuntimeError('未找到已配对头显。请打开头显应用并连接同一局域网，或点输入 IP') from e
         signal('usb','已连接  ·  '+cfg['host'])
-        signal('apk','已验证无线接收端')
+        signal('apk',describe(version,target))
     pairing=wifi and (op=='install' or not wireless.STATE.exists())
     if wifi and not pairing:
         cfg=json.loads(wireless.STATE.read_text())
@@ -134,15 +200,12 @@ def main(op):
         sn=devices()
         signal('usb','Pico Neo  ·  A7110')
         def adb(*args,timeout=10):return run(ADB,'-s',sn,*args,timeout=timeout)
-        def version():
-            m=re.search(r'versionCode=(\d+)',adb('shell','dumpsys','package',PKG))
-            return int(m[1]) if m else 0
-        old=version()
-        signal('apk','已安装  0.5.1' if old==VERSION else ('可更新' if old else '首次使用将自动安装'))
+        current=installed(adb)
+        signal('apk',describe(current,target))
         if op=='check':
             signal('ready','请连接同一 Wi-Fi，点 USB 配对' if wifi else ('可以开始串流' if vr else '可先用 USB 测试，串流游戏需要安装 SteamVR'))
             return
-        if old>VERSION:raise RuntimeError('头显应用版本较新，请更新电脑端')
+        if current[0]>target[0]:raise RuntimeError('头显应用版本较新，请更新电脑端')
     if op in ('vrchat','live') and not vr:raise RuntimeError('请在 Steam 中安装 SteamVR，或选择它的安装文件夹')
     if not FF and op!='install':raise RuntimeError('缺少视频编码器，请完整解压安装包')
     if op!='install':
@@ -152,11 +215,7 @@ def main(op):
         if handle:kernel.CloseHandle(ctypes.c_void_p(handle))
         if handle or any(exe in run('tasklist.exe','/FI','IMAGENAME eq '+exe,'/NH').lower() for exe in ('vrserver.exe','vrmonitor.exe')):
             raise RuntimeError('请先退出旧串流和 SteamVR，再点击开始。启动器会自动打开 SteamVR')
-    if (pairing or not wifi) and (old<VERSION or (not wifi and op=='install')):
-        signal('status','正在安装头显应用，请保持 USB 连接')
-        result=adb('install','-r',str(ROOT/'Neo1USB.apk'),timeout=90)
-        if 'Success' not in result or version()!=VERSION:raise RuntimeError('安装未完成 '+result[-180:])
-        signal('apk','已安装  0.5.1')
+    if pairing or not wifi:upgrade(adb,current,target)
     if pairing:
         signal('status','正在通过 USB 配对，请保持头显唤醒')
         cfg=wireless.pair(adb)

@@ -16,7 +16,7 @@ if(!$PCOnly){
     New-Item -ItemType Directory -Force -Path out\classes | Out-Null
     Invoke-BuildStep "$tools\aapt2.exe" @('compile','--dir','app\res','-o','out\resources.zip')
     Invoke-BuildStep "$tools\aapt2.exe" @('link','out\resources.zip','-I',$android,'--manifest','app\AndroidManifest.xml','-o','out\base.apk')
-    Invoke-BuildStep "$jdk\javac.exe" @('-encoding','UTF-8','--release','8','-Xlint:-options','-cp',"$android;app\libs\pvr_classes.jar",'-d','out\classes','app\Main.java')
+    Invoke-BuildStep "$jdk\javac.exe" @('-encoding','UTF-8','--release','8','-Xlint:-options','-cp',"$android;app\libs\pvr_classes.jar",'-d','out\classes','app\Main.java','app\Discovery.java')
     Invoke-BuildStep "$jdk\jar.exe" @('cf','out\app.jar','-C','out\classes','.')
     Invoke-BuildStep "$jdk\java.exe" @('-cp',"$tools\lib\d8.jar",'com.android.tools.r8.D8','--lib',$android,'--min-api','24','--output','out','out\app.jar','app\libs\pvr_classes.jar')
     Invoke-BuildStep "$jdk\jar.exe" @('uf','out\base.apk','-C','out','classes.dex','-C','out','assets')
@@ -26,6 +26,7 @@ if(!$PCOnly){
     }
     Invoke-BuildStep "$jdk\java.exe" @('-jar',"$tools\lib\apksigner.jar",'sign','--ks','out\local.jks','--ks-pass','pass:android','--out','Neo1USB.apk','out\aligned.apk')
     Invoke-BuildStep "$jdk\java.exe" @('-jar',"$tools\lib\apksigner.jar",'verify','--verbose','Neo1USB.apk')
+    & .\desktop\receiver.ps1
 }
 if(!$AppOnly){
     New-Item -ItemType Directory -Force -Path driver\bin\win64,out\portable | Out-Null

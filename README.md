@@ -1,10 +1,12 @@
 # 初代 Pico Neo USB 与 Wi-Fi 串流
 
-## Neo Link 0.5.2 便携版
+## Neo Link 0.6.1 便携版
 
-从 [GitHub Releases](https://github.com/YFunction/NeoLink/releases/tag/v0.5.2) 下载并完整解压 NeoLink-0.5.2-Windows-x64.zip，双击 NeoLink.exe。请保留旁边的 data 文件夹。详见 [中文说明](desktop/使用说明.txt)。下文中的 Start.cmd 仅供源码开发环境使用。
+完整解压构建生成的 NeoLink-0.6.1-Windows-x64.zip，双击 NeoLink.exe。请保留旁边的 data 文件夹。详见 [中文说明](desktop/使用说明.txt)。下文中的 Start.cmd 仅供源码开发环境使用。
 
-无线模式首次请用 USB 配对。两台设备连同一局域网，勾选“无线串流”，点击“USB 配对”后测试画面。出现 FPS 后即可拔线。之后先在头显打开 Neo Link，再从电脑启动。校园网若隔离客户端，可让头显连接 Windows 移动热点。地址改变后请插线重配。
+升级时关闭旧程序，将电脑端压缩包覆盖解压至原目录，保留 data/out。插线点“USB 更新”，无需重新配对。0.6.1 起支持无线查看头显版本。
+
+无线模式首次请用 USB 配对。两台设备连同一局域网，勾选“无线串流”，点击“USB 配对”后测试画面。出现 FPS 后即可拔线。之后先在头显打开 Neo Link，再从电脑启动。校园网若隔离客户端，可让头显连接 Windows 移动热点。地址改变后会通过 UDP 48472 自动查找已配对的 0.6.0 头显并验证 TLS 证书。网络禁用广播时可点“输入 IP”。网络隔离时需先切换到可互通的网络。
 
 无线模式通过 USB 读取证书指纹和设备密钥，保存在 data/out/wifi.json，请勿分享。配对后电脑主动连接头显 TCP 48471，分别传输视频、姿态和手柄数据，使用 TLS 1.2。无需开启网络 ADB。开发环境可运行 python link.py wifi-install 配对，然后运行 python link.py wifi-check、wifi-test、wifi-live 或 wifi-vrchat。停止时向标准输入写入 stop。
 
@@ -108,3 +110,15 @@ SteamVR（`driver_neo1usb.dll` 被 vrserver 占用会构建失败）。保留 `o
 - `make_calib.py`：生成 1728×960 非对称标定图（四角红绿蓝黄 + TOP/BOTTOM + L/R）。
 - `grab.py`：从共享内存抓一帧存 PNG，便于不开头显检查画面。
 - `capture_raw.py`：抓 N 帧原始 BGRA，用于离线压测编码器/采集吞吐。
+
+## 可选手柄视觉定位
+
+桌面版运行 Camera.cmd，配合 [双手定位卡](docs/markers.html) 和 [定位说明](docs/定位说明.txt) 获取相对 XYZ。按 Esc 停止，普通串流无需摄像头。旋转仍来自 Pico。首次识别或长按扳机两秒时将当前标记位置设为中立点。仅支持正面可见的标记，单目深度是估计值。
+
+打包前准备 Windows x64 Python 3.12 依赖，可使用 pip install --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 --target out/visionlocal numpy==2.2.6 opencv-python==4.12.0.88 。当前本机验证版本为 NumPy 2.5.1 和 OpenCV 4.10.0.84。运行 python -m unittest test_optical 检查位移、遮挡和再校准，图像测试需要可导入 cv2 与 numpy。
+
+### 接收端发布与升级
+
+每次改动接收端都要递增 app/AndroidManifest.xml 的 versionCode，并更新 versionName。使用原签名密钥构建，妥善保管离线备份，不要发布密钥。运行 build.ps1 -AppOnly 生成 APK 和 receiver.json，然后运行 desktop/build.ps1 和 desktop/package.ps1。后者检查已发布证书的 SHA-256 指纹、包名和版本。其他开发者采用独立签名发行时，应为自己的发布渠道设置证书指纹，无法直接覆盖原渠道安装。仅发布生成的干净压缩包，勿打包个人使用目录。
+
+电脑端从 receiver.json 读取实际 APK 版本与摘要。命令行 link.py update 或 link.py wifi-update 仅通过 USB 覆盖安装，后者在升级已配对头显后尝试重新打开无线接收端。更新不执行卸载或重新配对。无线检测只返回版本，不能静默安装。
