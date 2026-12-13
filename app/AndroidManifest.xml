@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="local.neo1.usb" android:versionCode="6" android:versionName="0.5.1">
+ <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="25"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <application android:label="Neo Link" android:icon="@drawable/neo" android:allowBackup="false" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+  <meta-data android:name="pvr.app.type" android:value="vr"/>
+  <meta-data android:name="pvr.display.orientation" android:value="180"/>
+  <meta-data android:name="com.picovr.type" android:value="vr"/>
+  <meta-data android:name="com.picovr.display.orientation" android:value="180"/>
+  <meta-data android:name="com.pvr.hmd.trackingmode" android:value="3dof"/>
+  <activity android:name=".Main" android:exported="true" android:screenOrientation="landscape" android:launchMode="singleTask" android:configChanges="keyboardHidden|orientation|screenSize">
+   <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+  </activity>
+ </application>
+</manifest>

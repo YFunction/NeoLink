@@ -1,0 +1,50 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Neo Link  ·  初代 Pico Neo 串流" Width="794" Height="630" MinWidth="710" MinHeight="595" Background="#F0F4F8" WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI" Foreground="#14283E" FontSize="14" UseLayoutRounding="True">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Background" Value="#E8EFF6"/><Setter Property="Foreground" Value="#21405D"/><Setter Property="Padding" Value="16,9"/><Setter Property="Cursor" Value="Hand"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+<ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".82"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".63"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".42"/></Trigger></ControlTemplate.Triggers>
+</ControlTemplate></Setter.Value></Setter></Style>
+<Style x:Key="link" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="6,5"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#156590"/><Setter Property="FontSize" Value="13"/></Style>
+<Style TargetType="RadioButton"><Setter Property="Cursor" Value="Hand"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton"><Border Name="Box" Background="#F2F5F9" BorderBrush="#E9EDF3" BorderThickness="1" CornerRadius="9" Padding="15,12"><DockPanel><Ellipse Name="Mark" Width="13" Height="13" Stroke="#95A9BF" StrokeThickness="1.5" Margin="0,0,12,0"/><ContentPresenter/></DockPanel></Border>
+<ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#089981"/><Setter TargetName="Box" Property="Background" Value="#E6FAF5"/><Setter TargetName="Mark" Property="Stroke" Value="#008975"/><Setter TargetName="Mark" Property="StrokeThickness" Value="4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+</Window.Resources>
+<Grid Background="#F0F4F8">
+<Grid.RowDefinitions><RowDefinition Height="153"/><RowDefinition/><RowDefinition Height="68"/><RowDefinition Height="49"/></Grid.RowDefinitions>
+<Border Background="#10223B"/>
+<Canvas Height="148" Width="260" HorizontalAlignment="Right" Margin="0,0,26,0" ClipToBounds="True">
+<Canvas.RenderTransform><RotateTransform Angle="-7" CenterX="130" CenterY="72"/></Canvas.RenderTransform>
+<Ellipse Width="226" Height="226" Canvas.Left="19" Canvas.Top="-37" Stroke="#1C3F59" StrokeThickness="1"/>
+<Ellipse Width="175" Height="175" Canvas.Left="45" Canvas.Top="-11" Stroke="#225069" StrokeThickness="1"/>
+
+<Path Data="M57,72 L50,49 Q50,25 122,22 Q212,18 216,49 L214,81" Stroke="#658DA8" StrokeThickness="10"/>
+<Path Data="M56,56 L89,38 L199,39 Q223,41 222,68 L219,92 Q216,108 188,112 L87,112Z" Fill="#6088A3"/>
+<Path Data="M70,47 L173,47 Q197,47 197,70 L197,99 Q197,120 175,120 H149 Q140,120 132,109 Q121,98 110,109 L102,117 Q98,120 88,120 H67 Q47,120 47,99 V69 Q47,47 70,47" Fill="#D6ECF7"/>
+<Path Data="M72,54 H170 Q189,54 189,72 V96 Q189,111 172,111 H149 Q142,111 135,102 Q120,87 104,102 L94,111 H71 Q55,111 55,94 V72 Q55,54 72,54" Fill="#203E57"/>
+<Path Data="M71,74 Q71,66 80,66 H102 M155,96 H167 Q174,96 174,89" Stroke="#55E4C4" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+<Ellipse Width="6" Height="6" Fill="#79F3D5" Canvas.Left="203" Canvas.Top="76"/>
+</Canvas>
+<StackPanel Margin="32,23,0,0" HorizontalAlignment="Left">
+<TextBlock Text="N E O   L I N K     /     USB + Wi-Fi" FontFamily="Segoe UI" FontSize="13" Foreground="#66E6C7" FontWeight="Bold"/>
+<TextBlock Name="TitleText" Text="连接你的 Pico Neo" FontSize="28" Foreground="White" FontWeight="Bold" Margin="0,9,0,6"/>
+<TextBlock Name="Hint" Text="用 USB 数据线连接头显，在头显内允许 USB 调试。" FontSize="13" Foreground="#B8CFE3" TextWrapping="Wrap" Width="406"/>
+</StackPanel>
+<Grid Grid.Row="1" Margin="24,20,24,14">
+<Grid.ColumnDefinitions><ColumnDefinition Width="1.12*"/><ColumnDefinition Width="14"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="White" CornerRadius="14" Padding="20,16">
+<Grid><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+<DockPanel><Button Name="Refresh" DockPanel.Dock="Right" Style="{StaticResource link}" Content="重新检测"/><Button Name="Hotspot" DockPanel.Dock="Right" Style="{StaticResource link}" Content="开启热点" Visibility="Collapsed"/><TextBlock Text="连接检查" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+<Border Grid.Row="1" BorderBrush="#E8EDF2" BorderThickness="0,1,0,0"><DockPanel VerticalAlignment="Center"><Ellipse Name="UsbDot" Width="9" Height="9" Fill="#A8B5C6" Margin="2,0,13,0"/><StackPanel><TextBlock Name="DeviceLabel" Text="USB 头显" FontWeight="SemiBold"/><TextBlock Name="Usb" Text="等待检测" FontSize="12" Foreground="#5C7086" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
+<Border Grid.Row="2" BorderBrush="#E8EDF2" BorderThickness="0,1,0,0"><DockPanel VerticalAlignment="Center"><Button DockPanel.Dock="Right" Name="Install" Style="{StaticResource link}" Content="安装 / 更新"/><Ellipse Name="ApkDot" Width="9" Height="9" Fill="#A8B5C6" Margin="2,0,13,0"/><StackPanel><TextBlock Text="头显应用" FontWeight="SemiBold"/><TextBlock Name="Apk" Text="等待检测" FontSize="12" Foreground="#5C7086" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
+<Border Grid.Row="3" BorderBrush="#E8EDF2" BorderThickness="0,1,0,0"><DockPanel VerticalAlignment="Center"><Button DockPanel.Dock="Right" Name="Browse" Style="{StaticResource link}" Content="选择目录"/><Ellipse Name="VrDot" Width="9" Height="9" Fill="#A8B5C6" Margin="2,0,13,0"/><StackPanel><TextBlock Text="SteamVR" FontWeight="SemiBold"/><TextBlock Name="Vr" Text="等待检测" FontSize="12" Foreground="#5C7086" Margin="0,4,0,0"/></StackPanel></DockPanel></Border>
+</Grid></Border>
+<Border Grid.Column="2" Background="White" CornerRadius="14" Padding="20,16">
+<Grid><Grid.RowDefinitions><RowDefinition Height="38"/><RowDefinition/><RowDefinition/><RowDefinition Height="57"/></Grid.RowDefinitions>
+<DockPanel><CheckBox Name="Wifi" Content="无线串流 (Wi-Fi)" DockPanel.Dock="Right" Foreground="#007C6B" VerticalAlignment="Center" VerticalContentAlignment="Center" Cursor="Hand"/><TextBlock Text="串流模式" FontSize="17" FontWeight="Bold" VerticalAlignment="Center"/></DockPanel>
+<RadioButton Name="Chat" IsChecked="True" Grid.Row="1" VerticalAlignment="Center"><StackPanel><TextBlock Text="VRChat" FontWeight="Bold" FontSize="16"/><TextBlock Text="触控板移动、转向与菜单映射" FontSize="12" Margin="0,4,0,0" Foreground="#536B7D"/></StackPanel></RadioButton>
+<RadioButton Name="General" Grid.Row="2" VerticalAlignment="Center"><StackPanel><TextBlock Text="通用 SteamVR" FontWeight="Bold" FontSize="16"/><TextBlock Text="使用常规手柄输入" FontSize="12" Margin="0,4,0,0" Foreground="#536B7D"/></StackPanel></RadioButton>
+<Button Name="Go" Grid.Row="3" Content="开始串流" Margin="0,10,0,0" Background="#007C6B" FontSize="16" FontWeight="SemiBold" Foreground="White"/>
+</Grid></Border></Grid>
+<Border Grid.Row="2" Background="#E0EAF3" CornerRadius="11" Margin="24,0" Padding="16,6"><DockPanel LastChildFill="True"><Button Name="Test" DockPanel.Dock="Right" Content="测试画面  30 秒" Background="White" Margin="10,6,0,6"/><Button Name="Center" DockPanel.Dock="Right" Content="视角归中" Background="White" Margin="0,6" IsEnabled="False"/><TextBlock Name="Status" Text="正在检查设备…" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis"/></DockPanel></Border>
+<DockPanel Grid.Row="3" Margin="28,0"><Button DockPanel.Dock="Right" Name="Log" Content="查看日志" Style="{StaticResource link}"/><Button Name="Help" DockPanel.Dock="Right" Style="{StaticResource link}" Content="安装与按键说明"/><TextBlock Text="Neo Link  0.5.2     ·     初代 Neo A7110     ·     坐姿模式" FontSize="12" Foreground="#64798E" VerticalAlignment="Center"/></DockPanel>
+</Grid></Window>
