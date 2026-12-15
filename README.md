@@ -1,8 +1,10 @@
 # 初代 Pico Neo USB 与 Wi-Fi 串流
 
-## Neo Link 0.6.1 便携版
+## Neo Link 0.6.2 便携版
 
-完整解压构建生成的 NeoLink-0.6.1-Windows-x64.zip，双击 NeoLink.exe。请保留旁边的 data 文件夹。详见 [中文说明](desktop/使用说明.txt)。下文中的 Start.cmd 仅供源码开发环境使用。
+电脑端 0.6.2 修正进入游戏时视角过低的问题。请先退出 SteamVR 和 Neo Link，再覆盖解压，保留 data/out。头显端仍为 0.6.1，无需重装或重新配对。眼高指眼睛到虚拟地面的距离，默认 165 cm，可在串流时调整到 100–220 cm，自动保存。复位恢复默认眼高。长按扳机两秒仍用于归中。
+
+完整解压构建生成的 NeoLink-0.6.2-Windows-x64.zip，双击 NeoLink.exe。请保留旁边的 data 文件夹。详见 [中文说明](desktop/使用说明.txt)。下文中的 Start.cmd 仅供源码开发环境使用。
 
 升级时关闭旧程序，将电脑端压缩包覆盖解压至原目录，保留 data/out。插线点“USB 更新”，无需重新配对。0.6.1 起支持无线查看头显版本。
 

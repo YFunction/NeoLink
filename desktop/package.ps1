@@ -1,4 +1,4 @@
-﻿$ErrorActionPreference='Stop'
+$ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 & .\desktop\receiver.ps1 -Release
 $dir="out\stage-$([Guid]::NewGuid().ToString('N'))\NeoLink"
@@ -31,6 +31,6 @@ if($LASTEXITCODE){throw 'Encoder self test failed'}
 & "$data\tools\adb.exe" version
 if($LASTEXITCODE){throw 'ADB self test failed'}
 if((Get-ChildItem "$data\out" -Recurse -File | Where-Object {$_.Name -ne 'mirror.exe'})){throw 'Refusing to package runtime state. Use a clean release folder.'}
-Compress-Archive -Path $dir -DestinationPath 'release\NeoLink-0.6.1-Windows-x64.zip' -Force -CompressionLevel Fastest
+Compress-Archive -Path $dir -DestinationPath 'release\NeoLink-0.6.2-Windows-x64.zip' -Force -CompressionLevel Fastest
 Get-Item release\*.zip | Format-Table FullName,Length
 Write-Output "Clean package built from $dir"

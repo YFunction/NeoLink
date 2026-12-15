@@ -28,12 +28,16 @@ class Optical:
         self.reset()
 
     def reset(self):
-        self.anchor = self.pos = self.stamp = self.now = None
+        self.anchor = self.pos = self.stamp = self.now = self.eye = None
         self.weight = 0.
 
     def step(self, arm, home, sample, now):
         dt = min(.06, max(0., now-self.now)) if self.now is not None else .025
         self.now = now
+        if self.pos is not None and self.eye!=home[1]:
+            x,y,z=self.pos
+            self.pos=(x,y+home[1]-self.eye,z)
+        self.eye=home[1]
         if sample and (self.stamp is None or sample[0] > self.stamp):
             stamp, p = sample
             if self.anchor is None:

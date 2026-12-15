@@ -21,10 +21,11 @@ struct CtrlState{
 struct Shared{
  volatile LONG seq,activated,presents,error;
  float q[4];
- DWORD tick,pad[7];
+ DWORD tick; volatile DWORD eyeCm; DWORD pad[6];
  DWORD pixels[W*H];
  CtrlState ctrl[2];
 };
+static_assert(offsetof(Shared,eyeCm)==36);
 static_assert(offsetof(Shared,pixels)==64);
 static_assert(offsetof(Shared,ctrl)==64+W*H*4);
 static_assert(sizeof(CtrlState)==CTRL_STRIDE);
@@ -71,7 +72,8 @@ struct Head: ITrackedDeviceServerDriver,IVRDisplayComponent,IVRVirtualDisplay {
  DriverPose_t GetPose(){
   DriverPose_t p={};p.qDriverFromHeadRotation.w=p.qWorldFromDriverRotation.w=1;
   p.qRotation={s->q[0],s->q[1],s->q[2],s->q[3]};
-  p.vecPosition[1]=1.55;p.deviceIsConnected=true;p.poseIsValid=GetTickCount()-s->tick<1500;
+  const DWORD cm=s->eyeCm;
+  p.vecPosition[1]=(cm>=100 && cm<=220?cm:165)*.01;p.deviceIsConnected=true;p.poseIsValid=GetTickCount()-s->tick<1500;
   p.result=p.poseIsValid?TrackingResult_Running_OK:TrackingResult_Running_OutOfRange;return p;
  }
  void GetWindowBounds(int32_t*x,int32_t*y,uint32_t*w,uint32_t*h)override{*x=*y=0;*w=W;*h=H;}

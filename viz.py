@@ -606,7 +606,7 @@ function drawPos(cv,s){
  }
  ctx.textAlign='left';
  ctx.fillStyle='#6f859c';ctx.font='10px ui-monospace,Consolas,monospace';ctx.textAlign='left';
- ctx.fillText('眼高 y=1.55  手柄 y='+s.mappedpos[s.conn[1]===1?1:0][1].toFixed(2),10,h-10);
+ ctx.fillText('眼高 y='+s.eye.toFixed(2)+'  手柄 y='+s.mappedpos[s.conn[1]===1?1:0][1].toFixed(2),10,h-10);
 }
 
 // ---------------------------------------------------------------- relative motion
@@ -722,8 +722,8 @@ requestAnimationFrame(function loop(){
   document.getElementById('mv0').innerHTML='相对静止：'+axisText(rest.raw,qr);
   document.getElementById('mv1').innerHTML='相对静止：'+axisText(rest.map,qm);
   const my=ST.mappedpos[hand][1],mx=ST.mappedpos[hand][0],mz=ST.mappedpos[hand][2];
-  document.getElementById('mv2').innerHTML='手柄距头 '+Math.hypot(mx,my-1.55,mz).toFixed(2)+
-   'm · 低于眼 '+(1.55-my).toFixed(2)+'m';
+  document.getElementById('mv2').innerHTML='手柄距头 '+Math.hypot(mx,my-ST.eye,mz).toFixed(2)+
+   'm · 低于眼 '+(ST.eye-my).toFixed(2)+'m';
  }
  requestAnimationFrame(loop);});
 poll();
@@ -768,7 +768,7 @@ class Handler(BaseHTTPRequestHandler):
 def state():
     return {
         'conn': S['conn'], 'raw': S['raw'], 'mapped': S['mapped'],
-        'rawpos': S['rawpos'], 'mappedpos': S['mappedpos'],
+        'eye': S.get('eye',1.65), 'rawpos': S['rawpos'], 'mappedpos': S['mappedpos'],
         'keys': S['keys'], 'hmd': S['hmd'], 'rate': S['rate'],
         'base': list(qnorm(GET_BASE())),
         'idx': S['idx'], 'rbasis': S['rbasis'], 'lbasis': S['lbasis'], 'inv': S['inv'],

@@ -88,6 +88,22 @@ def steamvr():
     try:candidates.extend(Path(r) for r in json.loads((Path(os.environ['LOCALAPPDATA'])/'openvr/openvrpaths.vrpath').read_text(encoding='utf8'))['runtime'])
     except Exception:pass
     return next((p.resolve() for p in candidates if (p/'bin/win64/vrstartup.exe').is_file() and (p/'bin/win64/openvr_api.dll').is_file()),None)
+def migrate_floor(seat):
+    # SteamVR rounds the old -1.55 offset and may copy it to seated.
+    doc=json.loads(seat.read_text(encoding='utf-8-sig'))
+    changed=False
+    for u in doc.get('universes',[]):
+        if str(u.get('universeID'))!='65421':continue
+        for key in ('standing','seated'):
+            pos=u.get(key,{}).get('translation')
+            if isinstance(pos,list) and len(pos)==3 and isinstance(pos[1],(int,float)) and abs(pos[1]+1.55)<.0001:
+                pos[1]=0
+                changed=True
+    if changed:
+        tmp=seat.with_suffix('.tmp')
+        tmp.write_text(json.dumps(doc,ensure_ascii=False,indent=2),encoding='utf8')
+        tmp.replace(seat)
+
 def prepare(vr):
     base=OUT
     driver=ROOT/'driver'
@@ -118,7 +134,8 @@ def prepare(vr):
     if not seat.exists():
         corners=[(-.5,-.5),(-.5,.5),(.5,.5),(.5,-.5)]
         walls=[[[x,0,z],[x,2.4,z],[u,2.4,v],[u,0,v]] for (x,z),(u,v) in zip(corners,corners[1:]+corners[:1])]
-        write(seat,dict(jsonid='chaperone_info',version=5,universes=[dict(collision_bounds=walls,play_area=[1,1],standing=dict(translation=[0,-1.55,0],yaw=0),universeID='65421',time=time.ctime())]))
+        write(seat,dict(jsonid='chaperone_info',version=5,universes=[dict(collision_bounds=walls,play_area=[1,1],standing=dict(translation=[0,0,0],yaw=0),seated=dict(translation=[0,0,0],yaw=0),universeID='65421',time=time.ctime())]))
+    else:migrate_floor(seat)
     settings=cfg/'steamvr.vrsettings' 
     if not settings.exists():
         write(settings,dict(steamvr=dict(enableHomeApp=False,forcedDriver='neo1usb',requireHmd=True),driver_vmt=dict(enable=False),driver_vrto3d=dict(enable=False)))

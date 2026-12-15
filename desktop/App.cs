@@ -110,6 +110,21 @@ class Neo{
      using(var s=typeof(Neo).Assembly.GetManifestResourceStream("main.xaml"))w=(Window)XamlReader.Load(s);
      Directory.CreateDirectory("out");
      if(File.Exists(@"out\launcher.log")&&new FileInfo(@"out\launcher.log").Length>2000000)File.WriteAllText(@"out\launcher.log","");
+     var eye=Find<Slider>("Eye");
+     const string eyeFile=@"out\eye_cm.txt";
+     int cm;
+     if(File.Exists(eyeFile)&&int.TryParse(File.ReadAllText(eyeFile),out cm)&&cm>=100&&cm<=220)eye.Value=cm;
+     Text("EyeLabel",eye.Value.ToString("0")+" cm");
+     eye.ValueChanged+=(o,e)=>{
+        string value=eye.Value.ToString("0");
+        Text("EyeLabel",value+" cm");
+        try{
+            File.WriteAllText(eyeFile+".tmp",value);
+            if(File.Exists(eyeFile))File.Replace(eyeFile+".tmp",eyeFile,null);
+            else File.Move(eyeFile+".tmp",eyeFile);
+        }catch(Exception){say("无法保存眼高，请确认目录可写。");}
+     };
+     B("ResetHeight").Click+=(o,e)=>eye.Value=165;
      Find<CheckBox>("Wifi").IsChecked=File.Exists(@"out\wifi.json");
      Find<CheckBox>("Wifi").Click+=(o,e)=>run("check");
      B("Address").Click+=(o,e)=>{
@@ -142,8 +157,8 @@ class Neo{
             B("Install").Visibility=B("Address").Visibility=B("Hotspot").Visibility=Visibility.Visible;
             Text("DeviceLabel","无线头显");
         }
-        var panel=(FrameworkElement)w.Content;panel.Measure(new Size(778,590));panel.Arrange(new Rect(0,0,778,590));panel.UpdateLayout();
-        var bmp=new RenderTargetBitmap(778,590,96,96,PixelFormats.Pbgra32);
+        var panel=(FrameworkElement)w.Content;panel.Measure(new Size(778,634));panel.Arrange(new Rect(0,0,778,634));panel.UpdateLayout();
+        var bmp=new RenderTargetBitmap(778,634,96,96,PixelFormats.Pbgra32);
         bmp.Render((Visual)w.Content);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bmp));
         using(var f=File.Create(@"out\preview.png"))enc.Save(f);return;
      }

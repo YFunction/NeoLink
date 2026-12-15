@@ -21,8 +21,19 @@ size=W*H*4
 name='Local\\NeoUSBv1'
 CTRL_BYTES=256
 CTRL_OFF=64+size
-CTRL_Y=1.55
-HEAD_Y=1.55
+HEAD_Y=1.65
+def read_height():
+    try:
+        cm=int(pathlib.Path('out/eye_cm.txt').read_text(encoding='utf-8-sig'))
+        if 100<=cm<=220:return cm
+    except (ValueError,OSError):pass
+    return 165
+
+def set_height(mm,cm):
+    global HEAD_Y
+    HEAD_Y=cm/100.
+    viz.S['eye']=HEAD_Y
+    struct.pack_into('<I',mm,36,cm)
 BASE=[None]
 HMD_RAW=[None]
 import viz
@@ -78,8 +89,12 @@ def put_ctrl(mm,i,conn,q,pos,keys,grip):
 class HandPosition:
     """Bounded relative SDK motion in metres. Never rotate hands with the HMD."""
     def __init__(self,i):
-        self.home=(-.24 if i==0 else .24,HEAD_Y-.38,-.32)
+        self.i=i
         self.reset()
+
+    @property
+    def home(self):
+        return (-.24 if self.i==0 else .24,HEAD_Y-.38,-.32)
 
     def reset(self):
         self.origin=self.reference=None
@@ -240,6 +255,7 @@ def ctrl_loop(cport,mm,gen):
         print('controller link lost, reconnecting',flush=True)
         time.sleep(1.0)
 def pose(sock,mm):
+    next_height=0.
     f=sock.makefile('rb')
     last=time.monotonic()
     prev=0;q=(0,0,0,0)
@@ -261,6 +277,10 @@ def pose(sock,mm):
             mm[16:32]=struct.pack('<4f',*q)
             mm[32:36]=struct.pack('<I',ctypes.windll.kernel32.GetTickCount()&0xffffffff)
         t=time.monotonic()
+        if t>=next_height:
+            next_height=t+.2
+            cm=read_height()
+            if cm!=round(HEAD_Y*100):set_height(mm,cm)
         if t-last>=2:
             print('displayed',n,'fps',round((n-prev)/(t-last),1),'sensor',sensor,'q',tuple(round(i,3) for i in q), 'VR',struct.unpack_from('<4I',mm),flush=True)
             if n>prev:link.signal('fps','%.1f'%((n-prev)/(t-last)))
@@ -453,6 +473,7 @@ def start(mode,seconds,pattern=None):
         mm=mmap.mmap(-1,64+size+CTRL_BYTES,tagname=name)
         mm[:64]=bytes(64);mm[16:20]=struct.pack('<f',1)
         mm[CTRL_OFF:CTRL_OFF+CTRL_BYTES]=bytes(CTRL_BYTES)
+        set_height(mm,read_height())
         if mode!='live':
             # Test/pattern runs never need reconnection: one shot is enough.
             if not wait_device(deadline):
